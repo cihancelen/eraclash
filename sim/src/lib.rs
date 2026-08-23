@@ -94,7 +94,7 @@ impl PlayerState {
     }
 }
 
-/// Render'a ipuçları — hash'e ve oyun mantığına girmez.
+/// Render ve ses için ipuçları — hash'e ve oyun mantığına girmez.
 #[derive(Clone, Serialize)]
 pub enum Fx {
     Die { x: i32, owner: u8 },
@@ -102,6 +102,9 @@ pub enum Fx {
     AgeUp { player: u8, age: u8 },
     EventCast { player: u8, kind: EventKind },
     SdPulse { dmg: i32 },
+    Hit { x: i32, role: Role },   // saldıranın rolü: rol bazlı vuruş sesi (GDD 12)
+    Spawn { owner: u8 },
+    BaseHit { player: u8 },       // hasarı yiyen üs
 }
 
 #[derive(Clone, Serialize)]
@@ -282,6 +285,7 @@ impl Sim {
         let (age, branch) = (ps.age, ps.branch);
         let def = unit_def(age, branch, slot);
         let x = if owner == 0 { 300 } else { LANE_LEN - 300 };
+        self.fx.push(Fx::Spawn { owner });
         self.units.push(Unit {
             id: self.next_id,
             owner,
@@ -398,12 +402,15 @@ impl Sim {
                 continue; // hedef dokunulmaz — atış bekler
             }
             let dmg = turret_dmg(self.players[p].age);
-            let (applied, dead, cost) = {
+            let (applied, dead, cost, ux) = {
                 let u = &mut self.units[i];
                 let applied = dmg.min(u.hp).max(0);
                 u.hp -= dmg;
-                (applied, u.hp <= 0, unit_def(u.age, u.branch, u.slot).cost)
+                (applied, u.hp <= 0, unit_def(u.age, u.branch, u.slot).cost, u.x)
             };
+            if applied > 0 {
+                self.fx.push(Fx::Hit { x: ux, role: Role::Ranged });
+            }
             // turret hasarı atana DNA vermez (pasif savunma çağ atlamayı beslemesin);
             // hasarı yiyen taraf evrimsel baskı DNA'sını yine alır
             self.players[victim_owner].dna += applied as i64 / 2;
@@ -463,6 +470,7 @@ impl Sim {
         let mut dna_gain = [0i64; 2];
         let mut gold_gain = [0i64; 2];
         let mut late_dmg = [0i64; 2];
+        let mut hit_fx: Vec<Fx> = Vec::new();
         for &(i, tgt) in &attacks {
             let a = &self.units[i];
             let def = unit_def(a.age, a.branch, a.slot);
@@ -480,6 +488,9 @@ impl Sim {
                     let was_alive = vhp[j] > 0;
                     let applied = dmg.min(vhp[j]).max(0);
                     vhp[j] -= dmg;
+                    if applied > 0 {
+                        hit_fx.push(Fx::Hit { x: d.x, role: a.role });
+                    }
                     dna_gain[ao] += applied as i64;
                     // evrimsel baskı: alınan hasar da (yarım oranda) DNA verir —
                     // ordusu silinen taraf çağa kilitlenmesin (anti-snowball)
@@ -491,6 +502,7 @@ impl Sim {
                 }
                 Target::Base => {
                     let victim = 1 - ao;
+                    hit_fx.push(Fx::BaseHit { player: victim as u8 });
                     base_hit[victim] += def.dmg;
                     dna_gain[ao] += def.dmg as i64 / BASE_DNA_DIV;
                     if t + TIEBREAK_WINDOW >= HARD_CAP_TICK {
@@ -507,6 +519,7 @@ impl Sim {
                 self.units[i].cd = period;
             }
         }
+        self.fx.append(&mut hit_fx);
         for p in 0..2usize {
             self.players[p].base_hp -= base_hit[p];
             self.players[p].dna += dna_gain[p];

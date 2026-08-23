@@ -42,7 +42,10 @@ export type Fx =
   | { Aoe: { from: number; to: number; owner: number } }
   | { AgeUp: { player: number; age: number } }
   | { EventCast: { player: number; kind: EventKind } }
-  | { SdPulse: { dmg: number } };
+  | { SdPulse: { dmg: number } }
+  | { Hit: { x: number; role: Role } }
+  | { Spawn: { owner: number } }
+  | { BaseHit: { player: number } };
 
 export interface SimSnap {
   tick: number;

@@ -45,4 +45,6 @@ cd web && npm install && npm run dev
 - [x] 3 zorluk seviyesi — bot hile yapmaz, karar kalitesiyle ölçeklenir
       (telemetri: normal-kolay 196-4, zor-normal 118-75)
 - [x] Native vs wasm hash karşılaştırması (`cd web && npm run check:determinism`, CI'da da koşar)
+- [x] Ses (Faz 1'den öne alındı): WebAudio sentezi — rol bazlı vuruşlar, çağla
+      katmanlanan müzik, SD'de tempo artışı, kalıcı mute
 - [ ] Playtest kalibrasyonu ("üç kişi 10'ar maç, 'bir daha' diyor mu?")

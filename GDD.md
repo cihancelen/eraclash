@@ -217,7 +217,10 @@ Ghost match detayı: Faz 1'in kalbi. Oyuncu bir maç oynar, input'ları sunucuya
 - Her çağ bir müzik katmanı; çağ atlayınca katman ekleniyor (layered soundtrack).
 - Sudden death'te tempo artar.
 - Her rolün kendi vuruş sesi (gözü kapalı da ne bastığını bilmeli).
-- MVP'de ses yok; Faz 1'de eklenir.
+- **Uygulandı (asset'siz):** Tümü WebAudio sentezi — katmanlar: pad (çağ 1) → bas (2) →
+  pentatonik arp (3) → perküsyon (4); SD'de 100→132 BPM. Vuruşlar rol bazlı
+  (tank tok, hücum ısırık, menzil "plip"), metamorfoz swell'i, olay telegraf bipi,
+  SD gümlemesi, sonuç müzikleri. Mute kalıcı. Gerçek ses tasarımı Faz 1 sanat işiyle gelir.
 
 ---
 

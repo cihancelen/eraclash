@@ -19,6 +19,9 @@ html, body { height: 100%; overflow: hidden; background: #0b1220; color: #e8eef7
 #mid-stats { display: flex; align-items: center; gap: 14px; }
 .stat { font-variant-numeric: tabular-nums; font-weight: 600; font-size: 15px; }
 #timer.sd { color: #ff5c5c; animation: pulse 1s infinite; }
+.mini-btn { width: 34px; height: 34px; border-radius: 50%; border: 1.5px solid #2c3e5c;
+  background: #16233b; color: #e8eef7; font-size: 15px; cursor: pointer; }
+.mini-btn.off { opacity: 0.45; }
 @keyframes pulse { 50% { opacity: 0.5; } }
 
 #dna-wrap { position: relative; width: 120px; height: 16px; background: #1c2940;

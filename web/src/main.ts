@@ -3,6 +3,7 @@
 
 import init, { Game } from './wasm/eraclash.js';
 import { Renderer } from './render';
+import { audio } from './audio';
 import type { AgeChoices, Cmd, SimSnap, UnitDef } from './types';
 import { AGE_NAMES, EVENT_NAMES, SUDDEN_DEATH_TICK, TICKS_PER_SEC } from './types';
 
@@ -52,8 +53,13 @@ btnU.forEach((b, i) => b.addEventListener('click', () => push({ Spawn: i })));
 btnAgeA.addEventListener('click', () => push({ Age: 'A' }));
 btnAgeB.addEventListener('click', () => push({ Age: 'B' }));
 btnEvt.addEventListener('click', () => push('Event'));
-$('again').addEventListener('click', () => newMatch());
+$('again').addEventListener('click', () => {
+  audio.enable();
+  audio.uiClick();
+  newMatch();
+});
 $('change-diff').addEventListener('click', () => {
+  audio.uiClick();
   $('overlay').classList.add('hidden');
   $('start').classList.remove('hidden');
 });
@@ -61,9 +67,22 @@ document.querySelectorAll<HTMLButtonElement>('.diff-btn').forEach((b) =>
   b.addEventListener('click', () => {
     difficulty = Number(b.dataset.diff) || 0;
     try { localStorage.setItem('eraclash-diff', String(difficulty)); } catch { /* yoksay */ }
+    audio.enable();
+    audio.uiClick();
     newMatch();
   }),
 );
+const muteBtn = $<HTMLButtonElement>('mute');
+function syncMuteBtn() {
+  muteBtn.textContent = audio.isMuted ? '🔇' : '🔊';
+  muteBtn.classList.toggle('off', audio.isMuted);
+}
+muteBtn.addEventListener('click', () => {
+  audio.enable();
+  audio.toggleMute();
+  syncMuteBtn();
+});
+syncMuteBtn();
 window.addEventListener('keydown', (e) => {
   if (e.key === '1') push({ Spawn: 0 });
   if (e.key === '2') push({ Spawn: 1 });
@@ -143,6 +162,7 @@ function eventNameFor(age: number, branch: 'A' | 'B'): string {
 
 function showResult(s: SimSnap) {
   over = true;
+  audio.setState(s.players[0].age, false, false); // müzik durur
   const title = $('overlay-title');
   const sub = $('overlay-sub');
   if (s.result === 'Draw') {
@@ -150,6 +170,7 @@ function showResult(s: SimSnap) {
     sub.textContent = 'İki yuva da aynı anda düştü.';
   } else if (typeof s.result === 'object' && 'Win' in s.result) {
     const won = s.result.Win === 0;
+    audio.result(won);
     title.textContent = won ? 'KAZANDIN!' : 'KAYBETTİN';
     title.style.color = won ? '#35e0b0' : '#ff5c5c';
     sub.textContent = `${fmtTime(s.tick)} · ${AGE_NAMES[s.players[0].age]} çağındaydın · ${DIFF_NAMES[difficulty]} bot`;
@@ -178,12 +199,14 @@ function catchUp() {
     s = JSON.parse(g.snapshot()) as SimSnap;
     snap = s;
     renderer.consumeFx(s.fx);
+    audio.consumeFx(s.fx);
     if (s.result !== 'Ongoing') {
       showResult(s);
       return;
     }
   }
   if (now - simClock >= TICK_MS) simClock = now; // yetişemedik: borcu sil
+  audio.setState(s.players[0].age, s.tick >= SUDDEN_DEATH_TICK, true);
   updateHud(s); // rAF kısılsa da HUD tick ile güncel kalsın
   // rAF susmuşsa (örtülü pencere) canvas'ı elle çiz
   if (performance.now() - last > 250) {
