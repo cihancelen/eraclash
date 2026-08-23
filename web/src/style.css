@@ -5,7 +5,8 @@ html, body { height: 100%; overflow: hidden; background: #0b1220; color: #e8eef7
 #app { height: 100%; display: flex; flex-direction: column; }
 
 /* ---- üst HUD ---- */
-#hud-top { display: flex; align-items: center; gap: 12px; padding: 10px 14px; }
+#hud-top { display: flex; align-items: center; gap: 12px; padding: 10px 14px;
+  background: linear-gradient(180deg, #101c31, #0b1220); border-bottom: 1px solid #1e2f4c; }
 .hp-wrap { flex: 1; }
 .hp-wrap.right .hp-bar { direction: rtl; }
 .hp-label { font-size: 11px; letter-spacing: 0.12em; opacity: 0.7; margin-bottom: 3px; }
@@ -31,19 +32,27 @@ html, body { height: 100%; overflow: hidden; background: #0b1220; color: #e8eef7
 #stage canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
 
 /* ---- alt HUD ---- */
-#hud-bottom { display: flex; gap: 8px; padding: 10px 14px calc(10px + env(safe-area-inset-bottom)); }
+#hud-bottom { display: flex; gap: 8px; padding: 10px 14px calc(10px + env(safe-area-inset-bottom));
+  background: linear-gradient(0deg, #101c31, #0b1220); border-top: 1px solid #1e2f4c; }
 .spacer { flex: 1; }
 .btn { min-width: 48px; min-height: 56px; padding: 6px 10px; border: 2px solid #2c3e5c;
-  border-radius: 12px; background: #16233b; color: #e8eef7; font-size: 12px; font-weight: 700;
-  cursor: pointer; line-height: 1.25; text-align: center; }
-.btn:active { transform: scale(0.96); }
-.btn:disabled { opacity: 0.38; cursor: default; }
+  border-radius: 12px; background: linear-gradient(180deg, #1c2c48, #131f36); color: #e8eef7;
+  font-size: 12px; font-weight: 700; cursor: pointer; line-height: 1.25; text-align: center;
+  box-shadow: 0 2px 0 #0a1120, inset 0 1px 0 rgba(255, 255, 255, 0.06); transition: transform 0.05s; }
+.btn:active { transform: scale(0.96) translateY(1px); box-shadow: none; }
+.btn:disabled { opacity: 0.38; cursor: default; box-shadow: none; }
 .unit-btn { flex: 1; max-width: 120px; }
 .unit-btn .cost { display: block; font-weight: 500; font-size: 11px; opacity: 0.75; }
-.unit-btn.training { border-color: #35e0b0; }
+.unit-btn.training { border-color: #35e0b0; box-shadow: 0 0 10px rgba(53, 224, 176, 0.35); }
 .age-btn { border-color: #7b5cff; max-width: 130px; }
 .age-btn small { display: block; font-weight: 500; font-size: 10px; opacity: 0.75; }
+.age-btn:not(:disabled) { animation: ready-glow 1.4s infinite; }
+@keyframes ready-glow {
+  0%, 100% { box-shadow: 0 0 4px rgba(177, 140, 255, 0.35); }
+  50% { box-shadow: 0 0 16px rgba(177, 140, 255, 0.8); }
+}
 .evt-btn { border-color: #ffb454; max-width: 130px; }
+.evt-btn:not(:disabled) { box-shadow: 0 0 10px rgba(255, 180, 84, 0.4); }
 
 /* ---- sonuç ---- */
 #overlay { position: fixed; inset: 0; background: rgba(5, 9, 18, 0.88); display: flex;

@@ -143,6 +143,11 @@ function showResult(s: SimSnap) {
  *  tamamen dursa bile interval (kısılmış haliyle ~1 sn'de bir) açığı kapatır. */
 function catchUp() {
   if (over) return;
+  // sekme görünmüyorken vs-AI maçı duraklar: oyuncu göremeden bot kazanmasın
+  if (document.hidden) {
+    simClock = performance.now();
+    return;
+  }
   const now = performance.now();
   let steps = 0;
   while (now - simClock >= TICK_MS && steps < 100) {
@@ -158,6 +163,12 @@ function catchUp() {
     }
   }
   if (now - simClock >= TICK_MS) simClock = now; // yetişemedik: borcu sil
+  updateHud(snap); // rAF kısılsa da HUD tick ile güncel kalsın
+  // rAF susmuşsa (örtülü pencere) canvas'ı elle çiz
+  if (performance.now() - last > 250) {
+    renderer.draw(snap, 0.1);
+    renderer.renderNow();
+  }
 }
 
 function loop(now: number) {
