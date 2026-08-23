@@ -173,7 +173,7 @@ Alan hasarlı olaylar (Diken Fırtınası, Asit Bulutu) çağla ölçeklenir; sa
 
 Ghost match detayı: Faz 1'in kalbi. Oyuncu bir maç oynar, input'ları sunucuya gider. Başka oyuncu eşleşince o kayıtla oynar. Ghost tepki veremez, bu yüzden ghost'un oynadığı maçın kendisi "iyi" olmalı → sadece kazanılmış maçlar ghost havuzuna girer.
 
-**Yerel prototip uygulandı (Faz 0'da öne alındı):** input kaydı + kayda karşı oynama client'ta çalışıyor (localStorage, "son galibiyetin hayaleti"). Bilinen taviz: kazanan input'lar o maçın rakibine verilmiş tepkilerdi; yeni maçta zamanlamalar anlamsızlaşabilir — beklenti buna göre kurulmalı. Sunucu havuzu + eşleştirme Faz 1.
+**Uygulandı (Faz 0'da öne alındı):** input kaydı + kayda karşı oynama client'ta; sunucu tarafı da ayakta (`server/`): hayalet havuzu (son 200 galibiyet), rastgele rakip dağıtımı, günlük challenge (tarihten türeyen seed, herkese aynı Normal bot) ve skor tablosu. **Doğrulama ilkesi:** istemciye güvenilmez — her galibiyet sunucuda aynı input + bot seed'iyle yeniden oynatılır, sonuç tutmazsa reddedilir (deterministik sim = bedava anti-cheat). Bilinen taviz: kazanan input'lar o maçın rakibine verilmiş tepkilerdi; yeni maçta zamanlamalar anlamsızlaşabilir. Gerçek eşleştirme/ELO Faz 1.
 
 ---
 

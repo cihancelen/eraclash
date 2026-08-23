@@ -20,7 +20,9 @@ const btnAgeB = $<HTMLButtonElement>('ageB');
 const btnEvt = $<HTMLButtonElement>('evt');
 
 const DIFF_NAMES = ['Kolay', 'Normal', 'Zor'];
-interface GhostRec { inputs: [number, Cmd][]; diff: number; date: string }
+const API = (import.meta.env.VITE_API as string | undefined) ?? 'http://localhost:8787';
+interface GhostRec { inputs: [number, Cmd][]; diff: number; seed?: number; date: string; name?: string }
+interface ScoreRow { name: string; ticks: number }
 let game: Game | null = null;
 let pending: Cmd[] = [];
 let snap: SimSnap | null = null;
@@ -29,12 +31,19 @@ let last = performance.now();
 let over = false;
 let difficulty = 1;
 let mode: 'bot' | 'ghost' = 'bot';
+let isDaily = false;
+let matchSeed = 0;
+let opponentLabel = '';
 let localTick = 0;
 let recording: [number, Cmd][] = []; // bu maçta oyuncunun inputları
 let ghostInputs: [number, Cmd][] = []; // hayalet maçta rakibin kaydı
 let ghostCursor = 0;
+let serverOk = false;
+let dailyInfo: { date: string; seed: number; difficulty: number } | null = null;
+let playerName = 'isimsiz';
 try {
   difficulty = Math.min(2, Math.max(0, Number(localStorage.getItem('eraclash-diff') ?? 1) || 1));
+  playerName = localStorage.getItem('eraclash-name') || 'isimsiz';
 } catch { /* gizli pencere vb. */ }
 
 const renderer = new Renderer();
@@ -48,16 +57,29 @@ function loadGhost(): GhostRec | null {
   }
 }
 
-function newMatch(asGhost = false) {
-  const seed = (Date.now() % 0xffffffff) >>> 0;
-  mode = asGhost ? 'ghost' : 'bot';
+function newMatch(kind: 'bot' | 'ghost' | 'daily' = 'bot', ghost?: GhostRec) {
+  isDaily = kind === 'daily';
+  mode = kind === 'ghost' ? 'ghost' : 'bot';
+  // Günün maçı: sunucunun tarihten türettiği seed — herkes aynı botla, aynı koşulda
+  matchSeed =
+    isDaily && dailyInfo ? dailyInfo.seed >>> 0 : (Date.now() % 0xffffffff) >>> 0;
+  const diffUsed = isDaily ? 1 : difficulty;
   // hayalet maçta bot kapalı: rakip inputları kayıttan gelir (tepki veremez — GDD 9)
-  game = new Game(seed, mode === 'bot', difficulty);
+  game = new Game(matchSeed, mode === 'bot', diffUsed);
   pending = [];
   recording = [];
   localTick = 0;
   ghostCursor = 0;
-  ghostInputs = mode === 'ghost' ? (loadGhost()?.inputs ?? []) : [];
+  const g = kind === 'ghost' ? (ghost ?? loadGhost()) : null;
+  ghostInputs = g?.inputs ?? [];
+  opponentLabel =
+    mode === 'ghost'
+      ? g?.name
+        ? `${g.name} (hayalet)`
+        : 'kendi hayaletin'
+      : isDaily
+        ? 'Günün Maçı'
+        : `${DIFF_NAMES[diffUsed]} bot`;
   over = false;
   simClock = performance.now();
   last = performance.now();
@@ -77,29 +99,68 @@ btnEvt.addEventListener('click', () => push('Event'));
 $('again').addEventListener('click', () => {
   audio.enable();
   audio.uiClick();
-  newMatch();
+  newMatch(isDaily ? 'daily' : 'bot'); // günün maçında tekrar = yeni deneme (skor en iyisi sayılır)
 });
 $('change-diff').addEventListener('click', () => {
   audio.uiClick();
   $('overlay').classList.add('hidden');
-  syncGhostBtn();
+  syncStartButtons();
   $('start').classList.remove('hidden');
 });
-function syncGhostBtn() {
+function syncStartButtons() {
   const gb = $<HTMLButtonElement>('ghost-btn');
   const rec = loadGhost();
-  gb.classList.toggle('hidden', !rec);
-  if (rec) {
+  gb.classList.toggle('hidden', !rec && !serverOk);
+  if (serverOk) {
+    gb.innerHTML = `👻 Hayalet maç<small>internetten bir oyuncunun galibiyet kaydı</small>`;
+  } else if (rec) {
     const d = new Date(rec.date);
     gb.innerHTML = `👻 Hayalet maç<small>${DIFF_NAMES[rec.diff]} botu yendiğin maçın kaydı · ${d.toLocaleDateString('tr-TR')}</small>`;
   }
+  $<HTMLButtonElement>('daily-btn').classList.toggle('hidden', !serverOk || !dailyInfo);
 }
-$('ghost-btn').addEventListener('click', () => {
+$('ghost-btn').addEventListener('click', async () => {
   audio.enable();
   audio.uiClick();
-  newMatch(true);
+  if (serverOk) {
+    try {
+      const r = await fetch(`${API}/api/ghost/random`, { signal: AbortSignal.timeout(2500) });
+      if (r.ok) {
+        const g = (await r.json()) as { name: string; diff: number; seed: number; inputs: [number, Cmd][] };
+        newMatch('ghost', { inputs: g.inputs, diff: g.diff, seed: g.seed, date: '', name: g.name });
+        return;
+      }
+    } catch { /* yerel kayda düş */ }
+  }
+  newMatch('ghost');
 });
-syncGhostBtn();
+$('daily-btn').addEventListener('click', () => {
+  audio.enable();
+  audio.uiClick();
+  newMatch('daily');
+});
+const nameInput = $<HTMLInputElement>('player-name');
+nameInput.value = playerName === 'isimsiz' ? '' : playerName;
+nameInput.addEventListener('input', () => {
+  playerName = nameInput.value.trim() || 'isimsiz';
+  try { localStorage.setItem('eraclash-name', playerName); } catch { /* yoksay */ }
+});
+syncStartButtons();
+
+/** Sunucuya nabız: varsa Günün Maçı ve internet hayaletleri açılır. */
+async function pingServer() {
+  try {
+    const r = await fetch(`${API}/api/daily`, { signal: AbortSignal.timeout(1500) });
+    if (r.ok) {
+      dailyInfo = await r.json();
+      serverOk = true;
+    }
+  } catch {
+    serverOk = false;
+  }
+  syncStartButtons();
+}
+void pingServer();
 document.querySelectorAll<HTMLButtonElement>('.diff-btn').forEach((b) =>
   b.addEventListener('click', () => {
     difficulty = Number(b.dataset.diff) || 0;
@@ -202,6 +263,7 @@ function showResult(s: SimSnap) {
   audio.setState(s.players[0].age, false, false); // müzik durur
   const title = $('overlay-title');
   const sub = $('overlay-sub');
+  $('board').classList.add('hidden');
   if (s.result === 'Draw') {
     title.textContent = 'BERABERE';
     sub.textContent = 'İki yuva da aynı anda düştü.';
@@ -210,19 +272,55 @@ function showResult(s: SimSnap) {
     audio.result(won);
     title.textContent = won ? 'KAZANDIN!' : 'KAYBETTİN';
     title.style.color = won ? '#35e0b0' : '#ff5c5c';
-    const foe = mode === 'ghost' ? 'kendi hayaletin' : `${DIFF_NAMES[difficulty]} bot`;
-    let text = `${fmtTime(s.tick)} · ${AGE_NAMES[s.players[0].age]} çağındaydın · rakip: ${foe}`;
+    let text = `${fmtTime(s.tick)} · ${AGE_NAMES[s.players[0].age]} çağındaydın · rakip: ${opponentLabel}`;
     // GDD 9: sadece kazanılmış maçlar hayalet havuzuna girer
-    if (won && mode === 'bot' && recording.length > 0) {
+    if (won && mode === 'bot' && !isDaily && recording.length > 0) {
       try {
-        const rec: GhostRec = { inputs: recording, diff: difficulty, date: new Date().toISOString() };
+        const rec: GhostRec = { inputs: recording, diff: difficulty, seed: matchSeed, date: new Date().toISOString() };
         localStorage.setItem('eraclash-ghost', JSON.stringify(rec));
         text += ' · 👻 hayalet kaydedildi';
       } catch { /* depolama yoksa sessizce geç */ }
+      if (serverOk) void uploadGhost();
     }
+    if (won && isDaily && serverOk) void submitDailyScore();
     sub.textContent = text;
   }
   $('overlay').classList.remove('hidden');
+}
+
+/** Galibiyet kaydını havuza gönder — sunucu maçı yeniden oynatıp doğrular. */
+async function uploadGhost() {
+  try {
+    await fetch(`${API}/api/ghost`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ name: playerName, diff: difficulty, seed: matchSeed, inputs: recording }),
+      signal: AbortSignal.timeout(4000),
+    });
+  } catch { /* sunucu yoksa sorun değil */ }
+}
+
+async function submitDailyScore() {
+  const board = $('board');
+  try {
+    const r = await fetch(`${API}/api/daily/score`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ name: playerName, inputs: recording }),
+      signal: AbortSignal.timeout(5000),
+    });
+    if (!r.ok) return;
+    const ack = (await r.json()) as { ticks: number; rank: number; board: ScoreRow[] };
+    const rows = ack.board
+      .slice(0, 8)
+      .map((row, i) => {
+        const me = row.name === playerName && row.ticks === ack.ticks;
+        return `<div class="row${me ? ' me' : ''}"><span>${i + 1}. ${row.name}</span><span>${fmtTime(row.ticks)}</span></div>`;
+      })
+      .join('');
+    board.innerHTML = `<div class="head">GÜNÜN SKOR TABLOSU · sıran: ${ack.rank}</div>${rows}`;
+    board.classList.remove('hidden');
+  } catch { /* sunucu yoksa tablo da yok */ }
 }
 
 /** Duvar saatine yetiş. Hem rAF hem setInterval çağırır; arka planda rAF

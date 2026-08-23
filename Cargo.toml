@@ -1,6 +1,6 @@
 [workspace]
 resolver = "2"
-members = ["sim", "sim-wasm"]
+members = ["sim", "sim-wasm", "server"]
 
 [profile.release]
 opt-level = "s"

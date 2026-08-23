@@ -3,4 +3,5 @@ node_modules
 web/dist
 web/src/wasm
 web/scripts/wasm-node
+server/data
 .DS_Store

@@ -73,7 +73,18 @@ html, body { height: 100%; overflow: hidden; background: #0b1220; color: #e8eef7
 .diff-btn { min-width: 140px; }
 .diff-btn small { display: block; font-weight: 500; font-size: 11px; opacity: 0.7; margin-top: 3px; }
 #ghost-btn { border-color: #7ab8d9; }
-#ghost-btn.hidden { display: none; }
-#ghost-btn small { display: block; font-weight: 500; font-size: 11px; opacity: 0.7; margin-top: 3px; }
+#daily-btn { border-color: #ffd166; }
+#ghost-btn.hidden, #daily-btn.hidden { display: none; }
+#ghost-btn small, #daily-btn small { display: block; font-weight: 500; font-size: 11px; opacity: 0.7; margin-top: 3px; }
+#player-name { background: #16233b; border: 1.5px solid #2c3e5c; border-radius: 10px;
+  color: #e8eef7; padding: 10px 14px; font-size: 14px; text-align: center; width: 240px; }
+#player-name:focus { outline: none; border-color: #35e0b0; }
+#board { background: #101c31; border: 1px solid #2c3e5c; border-radius: 12px;
+  padding: 12px 18px; font-size: 13px; min-width: 260px; }
+#board.hidden { display: none; }
+#board .row { display: flex; justify-content: space-between; gap: 18px; padding: 2px 0;
+  font-variant-numeric: tabular-nums; }
+#board .row.me { color: #35e0b0; font-weight: 700; }
+#board .head { opacity: 0.65; font-size: 11px; letter-spacing: 0.1em; margin-bottom: 5px; }
 #start .diff-btn[data-diff="2"] { border-color: #ff5c5c; }
 #start .diff-btn[data-diff="1"] { border-color: #b18cff; }

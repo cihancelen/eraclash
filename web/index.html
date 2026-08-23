@@ -40,6 +40,7 @@
     <div id="overlay" class="hidden">
       <div id="overlay-title"></div>
       <div id="overlay-sub"></div>
+      <div id="board" class="hidden"></div>
       <div class="overlay-row">
         <button id="again" class="btn">Bir maç daha</button>
         <button id="change-diff" class="btn ghost">Zorluk değiştir</button>
@@ -49,12 +50,16 @@
     <div id="start">
       <div id="start-title">ERACLASH</div>
       <div id="start-sub">Evrimleş. Ez. Bir maç daha.</div>
+      <input id="player-name" maxlength="20" placeholder="adın (skor tablosu için)" autocomplete="off" />
       <div class="overlay-row">
         <button class="btn diff-btn" data-diff="0">Kolay<small>rahat başlangıç</small></button>
         <button class="btn diff-btn" data-diff="1">Normal<small>dengeli rakip</small></button>
         <button class="btn diff-btn" data-diff="2">Zor<small>acımasız</small></button>
       </div>
-      <button id="ghost-btn" class="btn hidden">👻 Hayalet maç<small>son galibiyetinin kaydına karşı</small></button>
+      <div class="overlay-row">
+        <button id="daily-btn" class="btn hidden">🌍 Günün Maçı<small>herkese aynı seed · skor tablosu</small></button>
+        <button id="ghost-btn" class="btn hidden">👻 Hayalet maç<small>son galibiyetinin kaydına karşı</small></button>
+      </div>
     </div>
   </div>
   <script type="module" src="/src/main.ts"></script>

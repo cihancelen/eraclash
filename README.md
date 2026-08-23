@@ -7,7 +7,8 @@ Age of War'ın 3 dakikalık, deterministik, evrim temalı modern hali. Tasarım:
 ```
 sim/       Rust — deterministik sim çekirdeği (20 tick/sn, tamsayı aritmetiği, RNG'siz çekirdek)
 sim-wasm/  wasm-bindgen köprüsü (JSON snapshot API)
-web/       Vite + TypeScript + PixiJS client (placeholder geometri, vs AI)
+web/       Vite + TypeScript + PixiJS client (prosedürel görsel, vs AI, hayalet, günlük)
+server/    axum sunucu — hayalet havuzu + günlük challenge + skor tablosu (replay doğrulamalı)
 ```
 
 Sim render'ı bilmez; client sadece snapshot okur ve `(tick, oyuncu, komut)` gönderir.
@@ -27,7 +28,14 @@ cargo run -p eraclash-sim --example trace --release -- 5
 
 # oyun (wasm build + dev server)
 cd web && npm install && npm run dev
+
+# sunucu (opsiyonel: Günün Maçı + internet hayaletleri; 127.0.0.1:8787)
+cargo run -p eraclash-server --release
 ```
+
+Sunucu ilkesi: istemciye güvenilmez — gönderilen her galibiyet, aynı input listesi
+ve bot seed'iyle sunucuda yeniden oynatılır; deterministik sim sayesinde sonuç
+tutmak zorundadır (anti-cheat). Depolama şimdilik `server/data/store.json`.
 
 ## Kontroller
 
@@ -47,7 +55,8 @@ cd web && npm install && npm run dev
 - [x] Native vs wasm hash karşılaştırması (`cd web && npm run check:determinism`, CI'da da koşar)
 - [x] Ses (Faz 1'den öne alındı): WebAudio sentezi — rol bazlı vuruşlar, çağla
       katmanlanan müzik, SD'de tempo artışı, kalıcı mute
-- [x] Yerel hayalet maç (Faz 1'den öne alındı): kazandığın maçın input kaydına
-      karşı oyna — sadece galibiyet kaydedilir, hayalet tepki veremez (GDD 9).
-      Sunucu havuzu + eşleştirme Faz 1'de.
+- [x] Hayalet maç (Faz 1'den öne alındı): yerel kayıt + sunucu havuzu
+      (galibiyetler replay ile doğrulanıp havuza girer, rastgele rakip dağıtılır)
+- [x] Günlük challenge (Faz 1'den öne alındı): tarihten türeyen seed, herkese aynı
+      Normal bot, replay-doğrulamalı skor tablosu (süreye göre sıralama)
 - [ ] Playtest kalibrasyonu ("üç kişi 10'ar maç, 'bir daha' diyor mu?")
