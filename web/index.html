@@ -39,7 +39,20 @@
     <div id="overlay" class="hidden">
       <div id="overlay-title"></div>
       <div id="overlay-sub"></div>
-      <button id="again" class="btn">Bir maç daha</button>
+      <div class="overlay-row">
+        <button id="again" class="btn">Bir maç daha</button>
+        <button id="change-diff" class="btn ghost">Zorluk değiştir</button>
+      </div>
+    </div>
+
+    <div id="start">
+      <div id="start-title">ERACLASH</div>
+      <div id="start-sub">Evrimleş. Ez. Bir maç daha.</div>
+      <div class="overlay-row">
+        <button class="btn diff-btn" data-diff="0">Kolay<small>rahat başlangıç</small></button>
+        <button class="btn diff-btn" data-diff="1">Normal<small>dengeli rakip</small></button>
+        <button class="btn diff-btn" data-diff="2">Zor<small>acımasız</small></button>
+      </div>
     </div>
   </div>
   <script type="module" src="/src/main.ts"></script>

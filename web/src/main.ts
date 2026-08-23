@@ -18,24 +18,30 @@ const btnAgeA = $<HTMLButtonElement>('ageA');
 const btnAgeB = $<HTMLButtonElement>('ageB');
 const btnEvt = $<HTMLButtonElement>('evt');
 
-let game: Game;
+const DIFF_NAMES = ['Kolay', 'Normal', 'Zor'];
+let game: Game | null = null;
 let pending: Cmd[] = [];
-let snap: SimSnap;
+let snap: SimSnap | null = null;
 let simClock = performance.now(); // sim'in yetiştiği duvar zamanı
 let last = performance.now();
 let over = false;
+let difficulty = 1;
+try {
+  difficulty = Math.min(2, Math.max(0, Number(localStorage.getItem('eraclash-diff') ?? 1) || 1));
+} catch { /* gizli pencere vb. */ }
 
 const renderer = new Renderer();
 
 function newMatch() {
   const seed = (Date.now() % 0xffffffff) >>> 0;
-  game = new Game(seed, true);
+  game = new Game(seed, true, difficulty);
   pending = [];
   over = false;
   simClock = performance.now();
   last = performance.now();
   snap = JSON.parse(game.snapshot());
   $('overlay').classList.add('hidden');
+  $('start').classList.add('hidden');
 }
 
 function push(cmd: Cmd) {
@@ -47,6 +53,17 @@ btnAgeA.addEventListener('click', () => push({ Age: 'A' }));
 btnAgeB.addEventListener('click', () => push({ Age: 'B' }));
 btnEvt.addEventListener('click', () => push('Event'));
 $('again').addEventListener('click', () => newMatch());
+$('change-diff').addEventListener('click', () => {
+  $('overlay').classList.add('hidden');
+  $('start').classList.remove('hidden');
+});
+document.querySelectorAll<HTMLButtonElement>('.diff-btn').forEach((b) =>
+  b.addEventListener('click', () => {
+    difficulty = Number(b.dataset.diff) || 0;
+    try { localStorage.setItem('eraclash-diff', String(difficulty)); } catch { /* yoksay */ }
+    newMatch();
+  }),
+);
 window.addEventListener('keydown', (e) => {
   if (e.key === '1') push({ Spawn: 0 });
   if (e.key === '2') push({ Spawn: 1 });
@@ -62,6 +79,7 @@ function fmtTime(tick: number): string {
 }
 
 function updateHud(s: SimSnap) {
+  if (!game) return;
   const me = s.players[0];
   const foe = s.players[1];
   $('hp0').style.width = `${Math.max(0, (me.base_hp / 1000) * 100)}%`;
@@ -134,7 +152,7 @@ function showResult(s: SimSnap) {
     const won = s.result.Win === 0;
     title.textContent = won ? 'KAZANDIN!' : 'KAYBETTİN';
     title.style.color = won ? '#35e0b0' : '#ff5c5c';
-    sub.textContent = `${fmtTime(s.tick)} · ${AGE_NAMES[s.players[0].age]} çağındaydın`;
+    sub.textContent = `${fmtTime(s.tick)} · ${AGE_NAMES[s.players[0].age]} çağındaydın · ${DIFF_NAMES[difficulty]} bot`;
   }
   $('overlay').classList.remove('hidden');
 }
@@ -142,31 +160,34 @@ function showResult(s: SimSnap) {
 /** Duvar saatine yetiş. Hem rAF hem setInterval çağırır; arka planda rAF
  *  tamamen dursa bile interval (kısılmış haliyle ~1 sn'de bir) açığı kapatır. */
 function catchUp() {
-  if (over) return;
+  const g = game;
+  if (!g || !snap || over) return;
   // sekme görünmüyorken vs-AI maçı duraklar: oyuncu göremeden bot kazanmasın
   if (document.hidden) {
     simClock = performance.now();
     return;
   }
   const now = performance.now();
+  let s: SimSnap = snap;
   let steps = 0;
   while (now - simClock >= TICK_MS && steps < 100) {
     simClock += TICK_MS;
     steps += 1;
-    game.tick(JSON.stringify(pending));
+    g.tick(JSON.stringify(pending));
     pending = [];
-    snap = JSON.parse(game.snapshot());
-    renderer.consumeFx(snap.fx);
-    if (snap.result !== 'Ongoing') {
-      showResult(snap);
+    s = JSON.parse(g.snapshot()) as SimSnap;
+    snap = s;
+    renderer.consumeFx(s.fx);
+    if (s.result !== 'Ongoing') {
+      showResult(s);
       return;
     }
   }
   if (now - simClock >= TICK_MS) simClock = now; // yetişemedik: borcu sil
-  updateHud(snap); // rAF kısılsa da HUD tick ile güncel kalsın
+  updateHud(s); // rAF kısılsa da HUD tick ile güncel kalsın
   // rAF susmuşsa (örtülü pencere) canvas'ı elle çiz
   if (performance.now() - last > 250) {
-    renderer.draw(snap, 0.1);
+    renderer.draw(s, 0.1);
     renderer.renderNow();
   }
 }
@@ -176,14 +197,15 @@ function loop(now: number) {
   const dt = Math.min(200, now - last);
   last = now;
   catchUp();
-  updateHud(snap);
-  renderer.draw(snap, dt / 1000);
+  if (snap) {
+    updateHud(snap);
+    renderer.draw(snap, dt / 1000);
+  }
 }
 
 (async () => {
   await init();
   await renderer.init($('stage'));
-  newMatch();
   setInterval(catchUp, 100);
   requestAnimationFrame(loop);
 })();

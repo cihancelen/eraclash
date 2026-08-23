@@ -1,7 +1,7 @@
 //! Tek maç izi: 10 sn'de bir cephe durumu.
 //! `cargo run -p eraclash-sim --example trace --release`
 
-use eraclash_sim::bot::bot_cmd;
+use eraclash_sim::bot::{bot_cmd, NORMAL};
 use eraclash_sim::*;
 
 fn main() {
@@ -11,7 +11,7 @@ fn main() {
     while sim.result == MatchResult::Ongoing && sim.tick <= HARD_CAP_TICK + 1 {
         let mut cmds = Vec::new();
         for p in 0..2u8 {
-            if let Some(c) = bot_cmd(&sim, p, &mut rngs[p as usize]) {
+            if let Some(c) = bot_cmd(&sim, p, &mut rngs[p as usize], &NORMAL) {
                 cmds.push((p, c));
             }
         }

@@ -1,7 +1,7 @@
 //! Determinism testi: bot-vs-bot maç oyna, input'ları kaydet, tekrar oynat,
 //! her adımda ve sonda hash birebir tutmalı. GDD 13: "Aynı liste → aynı sonuç."
 
-use eraclash_sim::bot::bot_cmd;
+use eraclash_sim::bot::{bot_cmd, NORMAL};
 use eraclash_sim::*;
 
 type InputLog = Vec<(u32, u8, Cmd)>;
@@ -15,7 +15,7 @@ fn run_bots(seed: u64) -> (InputLog, Vec<u64>, MatchResult) {
     while sim.result == MatchResult::Ongoing && sim.tick <= HARD_CAP_TICK + 1 {
         let mut cmds: Vec<(u8, Cmd)> = Vec::new();
         for p in 0..2u8 {
-            if let Some(c) = bot_cmd(&sim, p, &mut rngs[p as usize]) {
+            if let Some(c) = bot_cmd(&sim, p, &mut rngs[p as usize], &NORMAL) {
                 inputs.push((sim.tick, p, c));
                 cmds.push((p, c));
             }

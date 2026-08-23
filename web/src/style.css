@@ -54,10 +54,20 @@ html, body { height: 100%; overflow: hidden; background: #0b1220; color: #e8eef7
 .evt-btn { border-color: #ffb454; max-width: 130px; }
 .evt-btn:not(:disabled) { box-shadow: 0 0 10px rgba(255, 180, 84, 0.4); }
 
-/* ---- sonuç ---- */
-#overlay { position: fixed; inset: 0; background: rgba(5, 9, 18, 0.88); display: flex;
+/* ---- sonuç + başlangıç ---- */
+#overlay, #start { position: fixed; inset: 0; background: rgba(5, 9, 18, 0.88); display: flex;
   flex-direction: column; align-items: center; justify-content: center; gap: 14px; z-index: 10; }
-#overlay.hidden { display: none; }
+#overlay.hidden, #start.hidden { display: none; }
 #overlay-title { font-size: 44px; font-weight: 900; letter-spacing: 0.04em; }
 #overlay-sub { font-size: 15px; opacity: 0.8; }
-#overlay .btn { font-size: 17px; padding: 14px 28px; border-color: #35e0b0; }
+#overlay .btn, #start .btn { font-size: 17px; padding: 14px 28px; border-color: #35e0b0; }
+.overlay-row { display: flex; gap: 12px; }
+#overlay .btn.ghost { border-color: #2c3e5c; opacity: 0.85; }
+#start-title { font-size: 56px; font-weight: 900; letter-spacing: 0.14em;
+  background: linear-gradient(90deg, #35e0b0, #b18cff); -webkit-background-clip: text;
+  background-clip: text; color: transparent; }
+#start-sub { font-size: 15px; opacity: 0.75; margin-bottom: 10px; }
+.diff-btn { min-width: 140px; }
+.diff-btn small { display: block; font-weight: 500; font-size: 11px; opacity: 0.7; margin-top: 3px; }
+#start .diff-btn[data-diff="2"] { border-color: #ff5c5c; }
+#start .diff-btn[data-diff="1"] { border-color: #b18cff; }

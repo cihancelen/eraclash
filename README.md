@@ -42,6 +42,7 @@ cd web && npm install && npm run dev
 - [x] Sim: 4 çağ × 2 dal, 21 birim, otomatik savunma organı, 6 olay, sudden death (3:00), hard cap (5:00)
 - [x] Determinism testi (kayıt/replay hash)
 - [x] Web client: HUD, vs AI, sonuç ekranı, "bir maç daha"
+- [x] 3 zorluk seviyesi — bot hile yapmaz, karar kalitesiyle ölçeklenir
+      (telemetri: normal-kolay 196-4, zor-normal 118-75)
 - [ ] Native vs wasm hash CI karşılaştırması
-- [ ] 3 zorluk seviyesi (şu an tek bot)
 - [ ] Playtest kalibrasyonu ("üç kişi 10'ar maç, 'bir daha' diyor mu?")

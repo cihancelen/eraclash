@@ -1,7 +1,7 @@
 //! wasm-bindgen köprüsü. Sim çekirdeğine dokunmaz; sadece JSON'la dışarı açar.
 //! Oyuncu 0 = insan, oyuncu 1 = bot (client istedikçe).
 
-use eraclash_sim::bot::bot_cmd;
+use eraclash_sim::bot::{bot_cmd, profile, BotProfile};
 use eraclash_sim::*;
 use wasm_bindgen::prelude::*;
 
@@ -10,16 +10,19 @@ pub struct Game {
     sim: Sim,
     bot_rng: Rng,
     bot_enabled: bool,
+    bot_profile: BotProfile,
 }
 
 #[wasm_bindgen]
 impl Game {
+    /// `difficulty`: 0 = kolay, 1 = normal, 2 = zor
     #[wasm_bindgen(constructor)]
-    pub fn new(seed: u32, bot_enabled: bool) -> Game {
+    pub fn new(seed: u32, bot_enabled: bool, difficulty: u8) -> Game {
         Game {
             sim: Sim::new(),
             bot_rng: Rng::new(seed as u64 + 1),
             bot_enabled,
+            bot_profile: profile(difficulty),
         }
     }
 
@@ -33,7 +36,7 @@ impl Game {
             }
         }
         if self.bot_enabled {
-            if let Some(c) = bot_cmd(&self.sim, 1, &mut self.bot_rng) {
+            if let Some(c) = bot_cmd(&self.sim, 1, &mut self.bot_rng, &self.bot_profile) {
                 cmds.push((1, c));
             }
         }
