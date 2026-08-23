@@ -1,0 +1,178 @@
+// Eraclash MVP client: sabit 20 tick/sn sim + HUD + vs AI.
+// Sim wasm'da; buradaki her şey sadece input toplar ve snapshot çizer.
+
+import init, { Game } from './wasm/eraclash.js';
+import { Renderer } from './render';
+import type { AgeChoices, Cmd, SimSnap, UnitDef } from './types';
+import { AGE_NAMES, EVENT_NAMES, SUDDEN_DEATH_TICK, TICKS_PER_SEC } from './types';
+
+const TICK_MS = 1000 / TICKS_PER_SEC;
+
+const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
+const btnU = [
+  $<HTMLButtonElement>('u0'),
+  $<HTMLButtonElement>('u1'),
+  $<HTMLButtonElement>('u2'),
+];
+const btnAgeA = $<HTMLButtonElement>('ageA');
+const btnAgeB = $<HTMLButtonElement>('ageB');
+const btnEvt = $<HTMLButtonElement>('evt');
+
+let game: Game;
+let pending: Cmd[] = [];
+let snap: SimSnap;
+let simClock = performance.now(); // sim'in yetiştiği duvar zamanı
+let last = performance.now();
+let over = false;
+
+const renderer = new Renderer();
+
+function newMatch() {
+  const seed = (Date.now() % 0xffffffff) >>> 0;
+  game = new Game(seed, true);
+  pending = [];
+  over = false;
+  simClock = performance.now();
+  last = performance.now();
+  snap = JSON.parse(game.snapshot());
+  $('overlay').classList.add('hidden');
+}
+
+function push(cmd: Cmd) {
+  if (!over) pending.push(cmd);
+}
+
+btnU.forEach((b, i) => b.addEventListener('click', () => push({ Spawn: i })));
+btnAgeA.addEventListener('click', () => push({ Age: 'A' }));
+btnAgeB.addEventListener('click', () => push({ Age: 'B' }));
+btnEvt.addEventListener('click', () => push('Event'));
+$('again').addEventListener('click', () => newMatch());
+window.addEventListener('keydown', (e) => {
+  if (e.key === '1') push({ Spawn: 0 });
+  if (e.key === '2') push({ Spawn: 1 });
+  if (e.key === '3') push({ Spawn: 2 });
+  if (e.key === 'q') push({ Age: 'A' });
+  if (e.key === 'w') push({ Age: 'B' });
+  if (e.key === 'e') push('Event');
+});
+
+function fmtTime(tick: number): string {
+  const s = Math.floor(tick / TICKS_PER_SEC);
+  return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+}
+
+function updateHud(s: SimSnap) {
+  const me = s.players[0];
+  const foe = s.players[1];
+  $('hp0').style.width = `${Math.max(0, (me.base_hp / 1000) * 100)}%`;
+  $('hp1').style.width = `${Math.max(0, (foe.base_hp / 1000) * 100)}%`;
+  $('gold').textContent = `🌿 ${Math.floor(me.gold_milli / 1000)}`;
+
+  const timer = $('timer');
+  timer.textContent = s.tick >= SUDDEN_DEATH_TICK ? `☠ ${fmtTime(s.tick)}` : fmtTime(s.tick);
+  timer.classList.toggle('sd', s.tick >= SUDDEN_DEATH_TICK);
+
+  const choices = JSON.parse(game.age_choices(0)) as AgeChoices | null;
+  const dnaMax = choices ? choices.cost : me.dna || 1;
+  $('dna-bar').style.width = `${Math.min(100, (me.dna / dnaMax) * 100)}%`;
+  $('dna-text').textContent = choices ? `DNA ${me.dna}/${choices.cost}` : `DNA ${me.dna}`;
+
+  const defs = JSON.parse(game.slot_defs(0)) as UnitDef[];
+  const morphing = me.morph_until > s.tick;
+  defs.forEach((d, i) => {
+    const b = btnU[i];
+    const training = me.queue?.slot === i;
+    b.innerHTML = `${d.name}<span class="cost">🌿 ${d.cost}${training ? ' · ⏳' : ''}</span>`;
+    b.disabled = morphing || me.queue !== null || me.gold_milli < d.cost * 1000;
+    b.classList.toggle('training', !!training);
+  });
+
+  if (choices) {
+    btnAgeA.style.display = btnAgeB.style.display = '';
+    btnAgeA.innerHTML = `Evrim: ${choices.a}<small>🧬 ${choices.cost}</small>`;
+    btnAgeB.innerHTML = `Evrim: ${choices.b}<small>🧬 ${choices.cost}</small>`;
+    btnAgeA.disabled = btnAgeB.disabled = morphing || me.dna < choices.cost;
+  } else {
+    btnAgeA.style.display = btnAgeB.style.display = 'none';
+  }
+
+  if (me.branch) {
+    btnEvt.style.display = '';
+    const kindName = me.event_pending
+      ? EVENT_NAMES[me.event_pending[1]]
+      : eventNameFor(me.age, me.branch);
+    const cdLeft = Math.max(0, me.event_ready_at - s.tick);
+    const sub =
+      me.event_uses === 0
+        ? 'bitti'
+        : cdLeft > 0
+          ? `${Math.ceil(cdLeft / TICKS_PER_SEC)} sn`
+          : `hazır ×${me.event_uses}`;
+    btnEvt.innerHTML = `${kindName}<small>${sub}</small>`;
+    btnEvt.disabled = morphing || me.event_uses === 0 || cdLeft > 0 || me.event_pending !== null;
+  } else {
+    btnEvt.style.display = 'none';
+  }
+}
+
+function eventNameFor(age: number, branch: 'A' | 'B'): string {
+  const map: Record<string, keyof typeof EVENT_NAMES> = {
+    '2A': 'Shell', '2B': 'Haste', '3A': 'SpikeStorm', '3B': 'Parasite', '4A': 'AcidCloud', '4B': 'SpawnBurst',
+  };
+  const k = map[`${age}${branch}`];
+  return k ? EVENT_NAMES[k] : 'Olay';
+}
+
+function showResult(s: SimSnap) {
+  over = true;
+  const title = $('overlay-title');
+  const sub = $('overlay-sub');
+  if (s.result === 'Draw') {
+    title.textContent = 'BERABERE';
+    sub.textContent = 'İki yuva da aynı anda düştü.';
+  } else if (typeof s.result === 'object' && 'Win' in s.result) {
+    const won = s.result.Win === 0;
+    title.textContent = won ? 'KAZANDIN!' : 'KAYBETTİN';
+    title.style.color = won ? '#35e0b0' : '#ff5c5c';
+    sub.textContent = `${fmtTime(s.tick)} · ${AGE_NAMES[s.players[0].age]} çağındaydın`;
+  }
+  $('overlay').classList.remove('hidden');
+}
+
+/** Duvar saatine yetiş. Hem rAF hem setInterval çağırır; arka planda rAF
+ *  tamamen dursa bile interval (kısılmış haliyle ~1 sn'de bir) açığı kapatır. */
+function catchUp() {
+  if (over) return;
+  const now = performance.now();
+  let steps = 0;
+  while (now - simClock >= TICK_MS && steps < 100) {
+    simClock += TICK_MS;
+    steps += 1;
+    game.tick(JSON.stringify(pending));
+    pending = [];
+    snap = JSON.parse(game.snapshot());
+    renderer.consumeFx(snap.fx);
+    if (snap.result !== 'Ongoing') {
+      showResult(snap);
+      return;
+    }
+  }
+  if (now - simClock >= TICK_MS) simClock = now; // yetişemedik: borcu sil
+}
+
+function loop(now: number) {
+  requestAnimationFrame(loop);
+  const dt = Math.min(200, now - last);
+  last = now;
+  catchUp();
+  updateHud(snap);
+  renderer.draw(snap, dt / 1000);
+}
+
+(async () => {
+  await init();
+  await renderer.init($('stage'));
+  newMatch();
+  setInterval(catchUp, 100);
+  requestAnimationFrame(loop);
+})();

@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Eraclash</title>
+  <link rel="stylesheet" href="/src/style.css" />
+</head>
+<body>
+  <div id="app">
+    <div id="hud-top">
+      <div class="hp-wrap">
+        <div class="hp-label">SEN</div>
+        <div class="hp-bar"><div id="hp0" class="hp-fill me"></div></div>
+      </div>
+      <div id="mid-stats">
+        <div id="gold" class="stat">🌿 0</div>
+        <div id="dna-wrap"><div id="dna-bar"></div><span id="dna-text">DNA 0</span></div>
+        <div id="timer" class="stat">0:00</div>
+      </div>
+      <div class="hp-wrap right">
+        <div class="hp-label">RAKİP</div>
+        <div class="hp-bar"><div id="hp1" class="hp-fill foe"></div></div>
+      </div>
+    </div>
+
+    <div id="stage"></div>
+
+    <div id="hud-bottom">
+      <button id="u0" class="btn unit-btn"></button>
+      <button id="u1" class="btn unit-btn"></button>
+      <button id="u2" class="btn unit-btn"></button>
+      <div class="spacer"></div>
+      <button id="ageA" class="btn age-btn"></button>
+      <button id="ageB" class="btn age-btn"></button>
+      <button id="evt" class="btn evt-btn"></button>
+    </div>
+
+    <div id="overlay" class="hidden">
+      <div id="overlay-title"></div>
+      <div id="overlay-sub"></div>
+      <button id="again" class="btn">Bir maç daha</button>
+    </div>
+  </div>
+  <script type="module" src="/src/main.ts"></script>
+</body>
+</html>
