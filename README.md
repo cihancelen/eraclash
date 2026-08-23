@@ -47,4 +47,7 @@ cd web && npm install && npm run dev
 - [x] Native vs wasm hash karşılaştırması (`cd web && npm run check:determinism`, CI'da da koşar)
 - [x] Ses (Faz 1'den öne alındı): WebAudio sentezi — rol bazlı vuruşlar, çağla
       katmanlanan müzik, SD'de tempo artışı, kalıcı mute
+- [x] Yerel hayalet maç (Faz 1'den öne alındı): kazandığın maçın input kaydına
+      karşı oyna — sadece galibiyet kaydedilir, hayalet tepki veremez (GDD 9).
+      Sunucu havuzu + eşleştirme Faz 1'de.
 - [ ] Playtest kalibrasyonu ("üç kişi 10'ar maç, 'bir daha' diyor mu?")

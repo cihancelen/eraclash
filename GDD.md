@@ -173,6 +173,8 @@ Alan hasarlı olaylar (Diken Fırtınası, Asit Bulutu) çağla ölçeklenir; sa
 
 Ghost match detayı: Faz 1'in kalbi. Oyuncu bir maç oynar, input'ları sunucuya gider. Başka oyuncu eşleşince o kayıtla oynar. Ghost tepki veremez, bu yüzden ghost'un oynadığı maçın kendisi "iyi" olmalı → sadece kazanılmış maçlar ghost havuzuna girer.
 
+**Yerel prototip uygulandı (Faz 0'da öne alındı):** input kaydı + kayda karşı oynama client'ta çalışıyor (localStorage, "son galibiyetin hayaleti"). Bilinen taviz: kazanan input'lar o maçın rakibine verilmiş tepkilerdi; yeni maçta zamanlamalar anlamsızlaşabilir — beklenti buna göre kurulmalı. Sunucu havuzu + eşleştirme Faz 1.
+
 ---
 
 ## 10. Kontrol ve Arayüz

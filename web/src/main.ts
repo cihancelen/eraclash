@@ -20,6 +20,7 @@ const btnAgeB = $<HTMLButtonElement>('ageB');
 const btnEvt = $<HTMLButtonElement>('evt');
 
 const DIFF_NAMES = ['Kolay', 'Normal', 'Zor'];
+interface GhostRec { inputs: [number, Cmd][]; diff: number; date: string }
 let game: Game | null = null;
 let pending: Cmd[] = [];
 let snap: SimSnap | null = null;
@@ -27,16 +28,36 @@ let simClock = performance.now(); // sim'in yetiştiği duvar zamanı
 let last = performance.now();
 let over = false;
 let difficulty = 1;
+let mode: 'bot' | 'ghost' = 'bot';
+let localTick = 0;
+let recording: [number, Cmd][] = []; // bu maçta oyuncunun inputları
+let ghostInputs: [number, Cmd][] = []; // hayalet maçta rakibin kaydı
+let ghostCursor = 0;
 try {
   difficulty = Math.min(2, Math.max(0, Number(localStorage.getItem('eraclash-diff') ?? 1) || 1));
 } catch { /* gizli pencere vb. */ }
 
 const renderer = new Renderer();
 
-function newMatch() {
+function loadGhost(): GhostRec | null {
+  try {
+    const raw = localStorage.getItem('eraclash-ghost');
+    return raw ? (JSON.parse(raw) as GhostRec) : null;
+  } catch {
+    return null;
+  }
+}
+
+function newMatch(asGhost = false) {
   const seed = (Date.now() % 0xffffffff) >>> 0;
-  game = new Game(seed, true, difficulty);
+  mode = asGhost ? 'ghost' : 'bot';
+  // hayalet maçta bot kapalı: rakip inputları kayıttan gelir (tepki veremez — GDD 9)
+  game = new Game(seed, mode === 'bot', difficulty);
   pending = [];
+  recording = [];
+  localTick = 0;
+  ghostCursor = 0;
+  ghostInputs = mode === 'ghost' ? (loadGhost()?.inputs ?? []) : [];
   over = false;
   simClock = performance.now();
   last = performance.now();
@@ -61,8 +82,24 @@ $('again').addEventListener('click', () => {
 $('change-diff').addEventListener('click', () => {
   audio.uiClick();
   $('overlay').classList.add('hidden');
+  syncGhostBtn();
   $('start').classList.remove('hidden');
 });
+function syncGhostBtn() {
+  const gb = $<HTMLButtonElement>('ghost-btn');
+  const rec = loadGhost();
+  gb.classList.toggle('hidden', !rec);
+  if (rec) {
+    const d = new Date(rec.date);
+    gb.innerHTML = `👻 Hayalet maç<small>${DIFF_NAMES[rec.diff]} botu yendiğin maçın kaydı · ${d.toLocaleDateString('tr-TR')}</small>`;
+  }
+}
+$('ghost-btn').addEventListener('click', () => {
+  audio.enable();
+  audio.uiClick();
+  newMatch(true);
+});
+syncGhostBtn();
 document.querySelectorAll<HTMLButtonElement>('.diff-btn').forEach((b) =>
   b.addEventListener('click', () => {
     difficulty = Number(b.dataset.diff) || 0;
@@ -173,7 +210,17 @@ function showResult(s: SimSnap) {
     audio.result(won);
     title.textContent = won ? 'KAZANDIN!' : 'KAYBETTİN';
     title.style.color = won ? '#35e0b0' : '#ff5c5c';
-    sub.textContent = `${fmtTime(s.tick)} · ${AGE_NAMES[s.players[0].age]} çağındaydın · ${DIFF_NAMES[difficulty]} bot`;
+    const foe = mode === 'ghost' ? 'kendi hayaletin' : `${DIFF_NAMES[difficulty]} bot`;
+    let text = `${fmtTime(s.tick)} · ${AGE_NAMES[s.players[0].age]} çağındaydın · rakip: ${foe}`;
+    // GDD 9: sadece kazanılmış maçlar hayalet havuzuna girer
+    if (won && mode === 'bot' && recording.length > 0) {
+      try {
+        const rec: GhostRec = { inputs: recording, diff: difficulty, date: new Date().toISOString() };
+        localStorage.setItem('eraclash-ghost', JSON.stringify(rec));
+        text += ' · 👻 hayalet kaydedildi';
+      } catch { /* depolama yoksa sessizce geç */ }
+    }
+    sub.textContent = text;
   }
   $('overlay').classList.remove('hidden');
 }
@@ -194,8 +241,20 @@ function catchUp() {
   while (now - simClock >= TICK_MS && steps < 100) {
     simClock += TICK_MS;
     steps += 1;
-    g.tick(JSON.stringify(pending));
+    for (const c of pending) recording.push([localTick, c]);
+    if (mode === 'bot') {
+      g.tick(JSON.stringify(pending));
+    } else {
+      // hayalet: rakibin kayıtlı inputları bu tick'e denk gelenler
+      const cmds: [number, Cmd][] = pending.map((c) => [0, c]);
+      while (ghostCursor < ghostInputs.length && ghostInputs[ghostCursor][0] === localTick) {
+        cmds.push([1, ghostInputs[ghostCursor][1]]);
+        ghostCursor++;
+      }
+      g.tick_raw(JSON.stringify(cmds));
+    }
     pending = [];
+    localTick++;
     s = JSON.parse(g.snapshot()) as SimSnap;
     snap = s;
     renderer.consumeFx(s.fx);

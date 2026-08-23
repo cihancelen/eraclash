@@ -72,5 +72,8 @@ html, body { height: 100%; overflow: hidden; background: #0b1220; color: #e8eef7
 #start-sub { font-size: 15px; opacity: 0.75; margin-bottom: 10px; }
 .diff-btn { min-width: 140px; }
 .diff-btn small { display: block; font-weight: 500; font-size: 11px; opacity: 0.7; margin-top: 3px; }
+#ghost-btn { border-color: #7ab8d9; }
+#ghost-btn.hidden { display: none; }
+#ghost-btn small { display: block; font-weight: 500; font-size: 11px; opacity: 0.7; margin-top: 3px; }
 #start .diff-btn[data-diff="2"] { border-color: #ff5c5c; }
 #start .diff-btn[data-diff="1"] { border-color: #b18cff; }
