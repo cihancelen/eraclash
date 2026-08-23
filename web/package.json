@@ -6,7 +6,8 @@
     "build:wasm": "wasm-pack build ../sim-wasm --target web --out-dir ../web/src/wasm --out-name eraclash",
     "dev": "npm run build:wasm && vite",
     "build": "npm run build:wasm && vite build",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "check:determinism": "node scripts/determinism-check.mjs"
   },
   "dependencies": {
     "pixi.js": "^8.6.0"

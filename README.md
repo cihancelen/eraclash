@@ -44,5 +44,5 @@ cd web && npm install && npm run dev
 - [x] Web client: HUD, vs AI, sonuç ekranı, "bir maç daha"
 - [x] 3 zorluk seviyesi — bot hile yapmaz, karar kalitesiyle ölçeklenir
       (telemetri: normal-kolay 196-4, zor-normal 118-75)
-- [ ] Native vs wasm hash CI karşılaştırması
+- [x] Native vs wasm hash karşılaştırması (`cd web && npm run check:determinism`, CI'da da koşar)
 - [ ] Playtest kalibrasyonu ("üç kişi 10'ar maç, 'bir daha' diyor mu?")

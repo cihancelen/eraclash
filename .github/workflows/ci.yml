@@ -1,0 +1,33 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: wasm32-unknown-unknown
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: Swatinem/rust-cache@v2
+
+      - name: Sim testleri (determinism dahil)
+        run: cargo test -p eraclash-sim --release
+
+      - name: Web bağımlılıkları
+        working-directory: web
+        run: npm ci
+
+      - name: Native vs wasm hash karşılaştırması
+        working-directory: web
+        run: npm run check:determinism
+
+      - name: Client build
+        working-directory: web
+        run: npm run build

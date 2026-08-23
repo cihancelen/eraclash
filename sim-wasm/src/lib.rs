@@ -43,6 +43,13 @@ impl Game {
         self.sim.step(&cmds);
     }
 
+    /// Ham input listesiyle tick: `[[player, cmd], ...]` — determinizm testi ve
+    /// ileride lockstep için (bot devre dışıyken iki oyuncunun inputu dışarıdan gelir).
+    pub fn tick_raw(&mut self, cmds_json: &str) {
+        let list: Vec<(u8, Cmd)> = serde_json::from_str(cmds_json).unwrap_or_default();
+        self.sim.step(&list);
+    }
+
     /// Tüm durum JSON — render sadece bunu okur.
     pub fn snapshot(&self) -> String {
         serde_json::to_string(&self.sim).unwrap_or_else(|_| "{}".into())
