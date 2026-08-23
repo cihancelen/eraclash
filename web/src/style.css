@@ -44,9 +44,12 @@ html, body { height: 100%; overflow: hidden; background: #0b1220; color: #e8eef7
   box-shadow: 0 2px 0 #0a1120, inset 0 1px 0 rgba(255, 255, 255, 0.06); transition: transform 0.05s; }
 .btn:active { transform: scale(0.96) translateY(1px); box-shadow: none; }
 .btn:disabled { opacity: 0.38; cursor: default; box-shadow: none; }
-.unit-btn { flex: 1; max-width: 120px; }
+.unit-btn { flex: 1; max-width: 120px; position: relative; overflow: hidden; }
 .unit-btn .cost { display: block; font-weight: 500; font-size: 11px; opacity: 0.75; }
-.unit-btn.training { border-color: #35e0b0; box-shadow: 0 0 10px rgba(53, 224, 176, 0.35); }
+.unit-btn.training { border-color: #35e0b0; box-shadow: 0 0 10px rgba(53, 224, 176, 0.35); opacity: 1; }
+.unit-btn .prog { position: absolute; left: 0; bottom: 0; height: 4px; width: 0;
+  background: linear-gradient(90deg, #1fbf8f, #35e0b0); border-radius: 0 2px 2px 0; }
+.unit-btn.training .prog { box-shadow: 0 0 6px rgba(53, 224, 176, 0.8); }
 .age-btn { border-color: #7b5cff; max-width: 130px; }
 .age-btn small { display: block; font-weight: 500; font-size: 10px; opacity: 0.75; }
 .age-btn:not(:disabled) { animation: ready-glow 1.4s infinite; }

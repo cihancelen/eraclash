@@ -217,7 +217,9 @@ function updateHud(s: SimSnap) {
   defs.forEach((d, i) => {
     const b = btnU[i];
     const training = me.queue?.slot === i;
-    b.innerHTML = `${d.name}<span class="cost">🌿 ${d.cost}${training ? ' · ⏳' : ''}</span>`;
+    // eğitim ilerlemesi butonun altında bar olarak akar
+    const pct = training && me.queue ? Math.round(100 * (1 - me.queue.remaining / d.train)) : 0;
+    b.innerHTML = `${d.name}<span class="cost">🌿 ${d.cost}</span><span class="prog" style="width:${pct}%"></span>`;
     b.disabled = morphing || me.queue !== null || me.gold_milli < d.cost * 1000;
     b.classList.toggle('training', !!training);
   });

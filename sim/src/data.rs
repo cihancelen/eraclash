@@ -68,10 +68,12 @@ pub struct UnitDef {
 /// Çağ ölçeklemesi + dal kimliği çarpanları; tamamı tamsayı.
 pub fn unit_def(age: u8, branch: Option<Branch>, slot: u8) -> UnitDef {
     let role = [Role::Tank, Role::Melee, Role::Ranged][(slot as usize) % 3];
+    // basma süreleri kısa tutulur: "bir birim daha" temposu (playtest geri bildirimi —
+    // uzun kuyruk AoW hissini öldürüyordu)
     let (mut cost, mut train, mut hp, mut dmg, range0, mut speed, period) = match role {
-        Role::Tank => (160, 50u32, 140, 7, 350, 30, 20u32),
-        Role::Melee => (120, 40, 70, 13, 350, 42, 16),
-        Role::Ranged => (140, 44, 55, 9, 2_600, 34, 24),
+        Role::Tank => (160, 30u32, 140, 7, 350, 30, 20u32),
+        Role::Melee => (120, 20, 70, 13, 350, 42, 16),
+        Role::Ranged => (140, 24, 55, 9, 2_600, 34, 24),
     };
     let mut range = range0;
     let mut multihit = 1u8;
