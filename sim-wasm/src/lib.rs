@@ -80,4 +80,20 @@ impl Game {
     pub fn state_hash(&self) -> String {
         format!("{:016x}", self.sim.state_hash())
     }
+
+    /// Organ marketi kataloğu: [{kind, cost, owned}]
+    pub fn market(&self, player: u8) -> String {
+        let ps = &self.sim.players[(player as usize).min(1)];
+        let items: Vec<serde_json::Value> = ALL_ORGANS
+            .iter()
+            .map(|&o| {
+                serde_json::json!({
+                    "kind": o,
+                    "cost": organ_cost(o),
+                    "owned": ps.has_organ(o),
+                })
+            })
+            .collect();
+        serde_json::to_string(&items).unwrap_or_else(|_| "[]".into())
+    }
 }

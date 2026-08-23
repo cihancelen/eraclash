@@ -15,9 +15,10 @@ use serde::{Deserialize, Serialize};
 
 #[derive(Copy, Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub enum Cmd {
-    Spawn(u8),   // slot 0..2
+    Spawn(u8),  // slot 0..2
     Age(Branch), // dal seçimiyle çağ atla
-    Event,       // çağ olayı
+    Event,      // çağ olayı
+    Buy(Organ), // organ marketi: Besin'le satın al, maç boyunca sabit
 }
 
 #[derive(Copy, Clone, Debug, PartialEq, Serialize)]
@@ -63,7 +64,9 @@ pub struct PlayerState {
     pub invuln_until: u32,
     pub haste_until: u32,
     pub income_stolen_until: u32, // Parazit: gelirim rakibe akar
-    pub turret_cd: u32,
+    pub turret_cd: u32,           // Asit Bezesi atış beklemesi
+    pub spike_cd: u32,            // Diken Kabuğu temas beklemesi
+    pub organs: [Option<Organ>; ORGAN_SLOTS],
     pub late_base_dmg: i64, // son 30 sn'de rakip yuvaya verilen hasar (tiebreak)
 }
 
@@ -85,12 +88,22 @@ impl PlayerState {
             haste_until: 0,
             income_stolen_until: 0,
             turret_cd: 0,
+            spike_cd: 0,
+            organs: [None; ORGAN_SLOTS],
             late_base_dmg: 0,
         }
     }
 
     pub fn is_morphing(&self, tick: u32) -> bool {
         self.morph_until > tick
+    }
+
+    pub fn has_organ(&self, o: Organ) -> bool {
+        self.organs.iter().any(|slot| *slot == Some(o))
+    }
+
+    pub fn free_organ_slot(&self) -> Option<usize> {
+        self.organs.iter().position(|s| s.is_none())
     }
 }
 
@@ -105,6 +118,7 @@ pub enum Fx {
     Hit { x: i32, role: Role },   // saldıranın rolü: rol bazlı vuruş sesi (GDD 12)
     Spawn { owner: u8 },
     BaseHit { player: u8 },       // hasarı yiyen üs
+    OrganBought { player: u8, organ: Organ },
 }
 
 #[derive(Clone, Serialize)]
@@ -154,11 +168,25 @@ impl Sim {
         self.morph_progress();
         self.queue_progress();
         self.resolve_events();
-        self.turrets();
+        self.acid_glands();
+        self.spike_shells();
         self.units_step();
+        self.regen();
         self.sudden_death();
         self.check_result();
         self.tick += 1;
+    }
+
+    /// Yenileyici Doku: yuva 2 HP/sn kendini yeniler.
+    fn regen(&mut self) {
+        if self.tick % TICKS_PER_SEC != 0 {
+            return;
+        }
+        for p in 0..2usize {
+            if self.players[p].has_organ(Organ::Regen) && self.players[p].base_hp > 0 {
+                self.players[p].base_hp = (self.players[p].base_hp + REGEN_PER_SEC).min(BASE_MAX_HP);
+            }
+        }
     }
 
     fn apply_cmd(&mut self, p: u8, cmd: Cmd) {
@@ -176,9 +204,11 @@ impl Sim {
                 if ps.gold_milli < cost_milli {
                     return;
                 }
+                // Feromon Bezi: basma süresi -%25
+                let train = if ps.has_organ(Organ::Pheromone) { def.train * 75 / 100 } else { def.train };
                 let ps = &mut self.players[pi];
                 ps.gold_milli -= cost_milli;
-                ps.queue = Some(QueueItem { slot, remaining: def.train });
+                ps.queue = Some(QueueItem { slot, remaining: train });
             }
             Cmd::Age(b) => {
                 let ps = &self.players[pi];
@@ -211,6 +241,21 @@ impl Sim {
                 ps.event_pending = Some((t + EVENT_TELEGRAPH_TICKS, kind));
                 self.fx.push(Fx::EventCast { player: p, kind });
             }
+            Cmd::Buy(organ) => {
+                let ps = &self.players[pi];
+                if ps.is_morphing(t) || ps.has_organ(organ) {
+                    return;
+                }
+                let Some(slot) = ps.free_organ_slot() else { return };
+                let cost_milli = organ_cost(organ) as i64 * 1000;
+                if ps.gold_milli < cost_milli {
+                    return;
+                }
+                let ps = &mut self.players[pi];
+                ps.gold_milli -= cost_milli;
+                ps.organs[slot] = Some(organ);
+                self.fx.push(Fx::OrganBought { player: p, organ });
+            }
         }
     }
 
@@ -221,7 +266,10 @@ impl Sim {
         for p in 0..2usize {
             let o = 1 - p;
             let me = &self.players[p];
-            let base = age_income_milli(me.age);
+            let mut base = age_income_milli(me.age);
+            if me.has_organ(Organ::Digest) {
+                base = base * 120 / 100; // Sindirim Odası
+            }
             let deficit = (self.players[o].base_hp - me.base_hp).max(0) as i64;
             // Geride olana %10–25 görünür bonus (eşik: 100 HP fark)
             let bonus_pct = if deficit >= 100 {
@@ -372,14 +420,16 @@ impl Sim {
         self.remove_dead();
     }
 
-    fn turrets(&mut self) {
+    /// Asit Bezesi: satın alınmışsa menzilli savunma (eski otomatik turret'in
+    /// seçilebilir hali). Sudden death ve metamorfozda kapalı.
+    fn acid_glands(&mut self) {
         let t = self.tick;
         if t >= SUDDEN_DEATH_TICK {
             return; // sudden death'te savunma organları kapalı
         }
         for p in 0..2usize {
-            if self.players[p].is_morphing(t) {
-                continue; // metamorfoz sırasında kapalı
+            if !self.players[p].has_organ(Organ::AcidGland) || self.players[p].is_morphing(t) {
+                continue;
             }
             if self.players[p].turret_cd > 0 {
                 self.players[p].turret_cd -= 1;
@@ -418,6 +468,54 @@ impl Sim {
                 self.players[p].gold_milli += cost as i64 * 1000 * KILL_GOLD_PCT / 100;
             }
             self.players[p].turret_cd = TURRET_PERIOD;
+        }
+        self.remove_dead();
+    }
+
+    /// Diken Kabuğu: yuvaya yaklaşan düşmanlara periyodik temas hasarı.
+    /// (Yavaşlatma etkisi hareket adımında uygulanır.)
+    fn spike_shells(&mut self) {
+        let t = self.tick;
+        if t >= SUDDEN_DEATH_TICK {
+            return; // savunma organı: SD'de kapalı
+        }
+        for p in 0..2usize {
+            if !self.players[p].has_organ(Organ::SpikeShell) || self.players[p].is_morphing(t) {
+                continue;
+            }
+            if self.players[p].spike_cd > 0 {
+                self.players[p].spike_cd -= 1;
+                continue;
+            }
+            let base_x = if p == 0 { 0 } else { LANE_LEN };
+            let dmg = spike_dmg(self.players[p].age);
+            let mut gold_gain = 0i64;
+            let mut victim_dna = [0i64; 2];
+            let mut any = false;
+            for u in self.units.iter_mut() {
+                if u.owner as usize == p || (u.x - base_x).abs() > SPIKE_RANGE {
+                    continue;
+                }
+                if self.players[u.owner as usize].invuln_until > t {
+                    continue;
+                }
+                let applied = dmg.min(u.hp).max(0);
+                u.hp -= dmg;
+                any = true;
+                victim_dna[u.owner as usize] += applied as i64 / 2; // evrimsel baskı
+                if u.hp <= 0 {
+                    let cost = unit_def(u.age, u.branch, u.slot).cost;
+                    gold_gain += cost as i64 * 1000 * KILL_GOLD_PCT / 100;
+                }
+            }
+            if any {
+                self.fx.push(Fx::Hit { x: base_x, role: Role::Melee });
+            }
+            self.players[p].gold_milli += gold_gain;
+            for v in 0..2usize {
+                self.players[v].dna += victim_dna[v];
+            }
+            self.players[p].spike_cd = SPIKE_PERIOD;
         }
         self.remove_dead();
     }
@@ -521,6 +619,10 @@ impl Sim {
         }
         self.fx.append(&mut hit_fx);
         for p in 0..2usize {
+            // Kalın Zar: birim hasarı -%25 (SD pulse'ına işlemez)
+            if self.players[p].has_organ(Organ::ThickMembrane) {
+                base_hit[p] = base_hit[p] * 75 / 100;
+            }
             self.players[p].base_hp -= base_hit[p];
             self.players[p].dna += dna_gain[p];
             self.players[p].gold_milli += gold_gain[p];
@@ -547,7 +649,17 @@ impl Sim {
             let owner = u.owner;
             let dir: i32 = if owner == 0 { 1 } else { -1 };
             let haste = self.players[owner as usize].haste_until > t;
-            let sp = if haste { def.speed * 2 } else { def.speed };
+            let mut sp = if haste { def.speed * 2 } else { def.speed };
+            // Diken Kabuğu: rakip yuvanın dikenli bölgesinde yavaşlarsın
+            let foe = 1 - owner as usize;
+            let foe_base_x = if foe == 0 { 0 } else { LANE_LEN };
+            if self.players[foe].has_organ(Organ::SpikeShell)
+                && !self.players[foe].is_morphing(t)
+                && t < SUDDEN_DEATH_TICK
+                && (u.x - foe_base_x).abs() <= SPIKE_RANGE
+            {
+                sp /= 2;
+            }
             let new_x = (u.x + dir * sp).clamp(0, LANE_LEN);
             self.units[i].x = new_x;
         }
@@ -665,6 +777,18 @@ impl Sim {
             mix(ps.haste_until as u64);
             mix(ps.income_stolen_until as u64);
             mix(ps.turret_cd as u64);
+            mix(ps.spike_cd as u64);
+            for o in &ps.organs {
+                mix(match o {
+                    None => 0,
+                    Some(Organ::AcidGland) => 1,
+                    Some(Organ::SpikeShell) => 2,
+                    Some(Organ::Digest) => 3,
+                    Some(Organ::Pheromone) => 4,
+                    Some(Organ::ThickMembrane) => 5,
+                    Some(Organ::Regen) => 6,
+                });
+            }
             mix(ps.late_base_dmg as u64);
         }
         for u in &self.units {

@@ -4,8 +4,8 @@
 import init, { Game } from './wasm/eraclash.js';
 import { Renderer } from './render';
 import { audio } from './audio';
-import type { AgeChoices, Cmd, SimSnap, UnitDef } from './types';
-import { AGE_NAMES, EVENT_NAMES, SUDDEN_DEATH_TICK, TICKS_PER_SEC } from './types';
+import type { AgeChoices, Cmd, Organ, SimSnap, UnitDef } from './types';
+import { AGE_NAMES, EVENT_NAMES, ORGAN_INFO, ORGAN_ORDER, SUDDEN_DEATH_TICK, TICKS_PER_SEC } from './types';
 
 const TICK_MS = 1000 / TICKS_PER_SEC;
 
@@ -86,6 +86,7 @@ function newMatch(kind: 'bot' | 'ghost' | 'daily' = 'bot', ghost?: GhostRec) {
   snap = JSON.parse(game.snapshot());
   $('overlay').classList.add('hidden');
   $('start').classList.add('hidden');
+  $('market-panel').classList.add('hidden');
 }
 
 function push(cmd: Cmd) {
@@ -139,6 +140,84 @@ $('daily-btn').addEventListener('click', () => {
   audio.uiClick();
   newMatch('daily');
 });
+// ---- organ marketi (hybrid: organlar galibiyetle açılır, maç içinde Besin'le alınır) ----
+const DEFAULT_UNLOCKED: Organ[] = ['AcidGland', 'SpikeShell', 'Digest'];
+function unlockedOrgans(): Organ[] {
+  try {
+    const raw = localStorage.getItem('eraclash-organs');
+    if (raw) return JSON.parse(raw) as Organ[];
+  } catch { /* varsayılana düş */ }
+  return DEFAULT_UNLOCKED;
+}
+/** Galibiyette sıradaki kilitli organı açar; açılanın adını döndürür. */
+function unlockNextOrgan(): Organ | null {
+  const have = unlockedOrgans();
+  const next = ORGAN_ORDER.find((o) => !have.includes(o));
+  if (!next) return null;
+  try { localStorage.setItem('eraclash-organs', JSON.stringify([...have, next])); } catch { /* yoksay */ }
+  return next;
+}
+const marketPanel = $('market-panel');
+const marketButtons = new Map<Organ, HTMLButtonElement>();
+function buildMarket() {
+  const items = $('market-items');
+  items.innerHTML = '';
+  marketButtons.clear();
+  for (const o of ORGAN_ORDER) {
+    const info = ORGAN_INFO[o];
+    const row = document.createElement('div');
+    row.className = 'mkt-row';
+    row.dataset.organ = o;
+    row.innerHTML = `<span>${info.emoji}</span><div class="info"><div class="nm">${info.name}</div><div class="ds">${info.desc}</div></div>`;
+    const buy = document.createElement('button');
+    buy.className = 'btn buy';
+    buy.addEventListener('click', () => {
+      audio.uiClick();
+      push({ Buy: o });
+    });
+    row.appendChild(buy);
+    items.appendChild(row);
+    marketButtons.set(o, buy);
+  }
+}
+function updateMarket(s: SimSnap) {
+  if (!game || marketPanel.classList.contains('hidden')) return;
+  const me = s.players[0];
+  const owned = me.organs.filter(Boolean).length;
+  $('market-slots').textContent = `yuva ${owned}/${me.organs.length}`;
+  const catalog = JSON.parse(game.market(0)) as { kind: Organ; cost: number; owned: boolean }[];
+  // Günün Maçı'nda herkes tüm organlara erişir (adil yarış); normalde kilitler geçerli
+  const have = isDaily ? ORGAN_ORDER : unlockedOrgans();
+  const slotsFull = owned >= me.organs.length;
+  for (const item of catalog) {
+    const b = marketButtons.get(item.kind);
+    if (!b) continue;
+    const row = b.parentElement as HTMLElement;
+    const locked = !have.includes(item.kind);
+    row.classList.toggle('owned', item.owned);
+    row.classList.toggle('locked', locked && !item.owned);
+    if (item.owned) {
+      b.textContent = 'Alındı';
+      b.disabled = true;
+    } else if (locked) {
+      b.textContent = '🔒';
+      b.disabled = true;
+      b.title = 'Galibiyetle açılır';
+    } else {
+      b.textContent = `🌿 ${item.cost}`;
+      b.disabled = slotsFull || me.gold_milli < item.cost * 1000 || me.morph_until > s.tick;
+    }
+  }
+}
+$('mkt').addEventListener('click', () => {
+  audio.enable();
+  audio.uiClick();
+  marketPanel.classList.toggle('hidden');
+  if (snap) updateMarket(snap);
+});
+$('market-close').addEventListener('click', () => marketPanel.classList.add('hidden'));
+buildMarket();
+
 const nameInput = $<HTMLInputElement>('player-name');
 nameInput.value = playerName === 'isimsiz' ? '' : playerName;
 nameInput.addEventListener('input', () => {
@@ -233,6 +312,13 @@ function updateHud(s: SimSnap) {
     btnAgeA.style.display = btnAgeB.style.display = 'none';
   }
 
+  const ownedOrgans = me.organs.filter(Boolean) as Organ[];
+  $('mkt').innerHTML =
+    ownedOrgans.length > 0
+      ? `🧬 ${ownedOrgans.map((o) => ORGAN_INFO[o].emoji).join('')}${ownedOrgans.length < me.organs.length ? ' ·' : ''}`
+      : '🧬 Market';
+  updateMarket(s);
+
   if (me.branch) {
     btnEvt.style.display = '';
     const kindName = me.event_pending
@@ -285,8 +371,13 @@ function showResult(s: SimSnap) {
       if (serverOk) void uploadGhost();
     }
     if (won && isDaily && serverOk) void submitDailyScore();
+    if (won) {
+      const opened = unlockNextOrgan();
+      if (opened) text += ` · 🧬 yeni organ: ${ORGAN_INFO[opened].name}`;
+    }
     sub.textContent = text;
   }
+  $('market-panel').classList.add('hidden');
   $('overlay').classList.remove('hidden');
 }
 

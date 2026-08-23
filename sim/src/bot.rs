@@ -117,6 +117,26 @@ pub fn bot_cmd(sim: &Sim, p: u8, rng: &mut Rng, prof: &BotProfile) -> Option<Cmd
         }
     }
 
+    // organ alımı: boş yuva varsa ve birim basmaya yetecek rezervin üstünde
+    // birikim varsa. Tehdit altında savunma, rahatken eko önceliklidir.
+    if let Some(_slot) = ps.free_organ_slot() {
+        let reserve = 200_000i64; // 200 Besin rezerv: market ordu basmayı boğmasın
+        let prefs: [Organ; 4] = if threatened || enemy.len() > my_units + 1 {
+            [Organ::AcidGland, Organ::SpikeShell, Organ::ThickMembrane, Organ::Digest]
+        } else {
+            [Organ::Digest, Organ::Pheromone, Organ::AcidGland, Organ::Regen]
+        };
+        for o in prefs {
+            if ps.has_organ(o) {
+                continue;
+            }
+            if ps.gold_milli >= organ_cost(o) as i64 * 1000 + reserve && rng.range(100) < 70 {
+                return Some(Cmd::Buy(o));
+            }
+            break; // sadece öncelikli organ için biriktir
+        }
+    }
+
     // çağ atlama: DNA yetiyorsa ve an güvenliyse.
     // Çaresizlik: üs HP yarının altındaysa riski göze al — %15 iyileşme + güçlü birimler.
     let desperate = prof.desperate_age && ps.base_hp < BASE_MAX_HP / 2;

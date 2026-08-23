@@ -168,6 +168,49 @@ pub fn event_for(age: u8, branch: Branch) -> Option<EventKind> {
     }
 }
 
+// --- Organlar (savunma/eko marketi) ---
+// Otomatik turret yok: savunma ve eko güçlendirmeleri Besin'le satın alınan,
+// maç boyunca sabit organlardır. 2 yuva; kopya organ alınamaz; rakibe görünür.
+
+#[derive(Copy, Clone, PartialEq, Eq, Debug, Serialize, Deserialize)]
+pub enum Organ {
+    AcidGland,     // Asit Bezesi: menzilli savunma (eski turret'in seçilebilir hali)
+    SpikeShell,    // Diken Kabuğu: yuvaya yaklaşana temas hasarı + yavaşlatma
+    Digest,        // Sindirim Odası: pasif gelir +%20
+    Pheromone,     // Feromon Bezi: basma süresi -%25
+    ThickMembrane, // Kalın Zar: yuvaya birim hasarı -%25 (SD hasarına işlemez)
+    Regen,         // Yenileyici Doku: yuva 2 HP/sn yeniler
+}
+
+pub const ALL_ORGANS: [Organ; 6] = [
+    Organ::AcidGland,
+    Organ::SpikeShell,
+    Organ::Digest,
+    Organ::Pheromone,
+    Organ::ThickMembrane,
+    Organ::Regen,
+];
+
+pub const ORGAN_SLOTS: usize = 2;
+
+pub fn organ_cost(o: Organ) -> i32 {
+    match o {
+        Organ::AcidGland => 280,
+        Organ::SpikeShell => 240,
+        Organ::Digest => 320,
+        Organ::Pheromone => 300,
+        Organ::ThickMembrane => 300,
+        Organ::Regen => 260,
+    }
+}
+
+pub const SPIKE_RANGE: i32 = 1_400;
+pub const SPIKE_PERIOD: u32 = 20;
+pub fn spike_dmg(age: u8) -> i32 {
+    [0, 6, 9, 13, 18][age.min(4) as usize]
+}
+pub const REGEN_PER_SEC: i32 = 2;
+
 /// Rol avantajı: Tank > Hücum > Menzil > Tank.
 pub fn beats(attacker: Role, defender: Role) -> bool {
     matches!(

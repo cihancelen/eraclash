@@ -2,8 +2,8 @@
 // Siluet dili: tank geniş/kabuklu, hücum kompakt/pençeli, menzil ince/dikenli (GDD 11).
 
 import { Application, Container, Graphics } from 'pixi.js';
-import type { SimSnap, UnitSnap, Fx } from './types';
-import { LANE_LEN, SUDDEN_DEATH_TICK } from './types';
+import type { SimSnap, UnitSnap, Fx, Organ } from './types';
+import { LANE_LEN, ORGAN_INFO, SUDDEN_DEATH_TICK } from './types';
 
 const P0_OUTLINE = 0x35e0b0;
 const P1_OUTLINE = 0xff5c5c;
@@ -228,6 +228,22 @@ export class Renderer {
     }
     if (ps.invuln_until > s.tick) {
       g.ellipse(bx, cy, rw + 18, rh / 2 + 14).stroke({ width: 2.5, color: 0xffe27a, alpha: 0.65 + 0.3 * Math.sin(this.t * 9) });
+    }
+    // organ rozetleri: yuvanın üstünde renkli hücreler (rakibe de görünür — dürüstlük)
+    const owned = (ps.organs ?? []).filter(Boolean) as Organ[];
+    owned.forEach((o, i) => {
+      const ox = bx - (owned.length - 1) * 13 + i * 26;
+      const oy = groundY - rh - 20 + 2 * Math.sin(this.t * 3 + i * 2);
+      g.circle(ox, oy, 7).fill(ORGAN_INFO[o].color).stroke({ width: 1.5, color: outline });
+    });
+    // Diken Kabuğu: dikenli bölge zemin çizgisi
+    if (owned.includes('SpikeShell') && s.tick < 3600 && !morphing) {
+      const dir = p === 0 ? 1 : -1;
+      const reachPx = ((1400 / 12000) * (this.app.renderer.width / this.app.renderer.resolution)) * 0.9;
+      for (let i = 1; i <= 4; i++) {
+        const sx = bx + dir * (i / 4) * reachPx;
+        g.poly([sx - 4, groundY, sx, groundY - 8, sx + 4, groundY]).fill({ color: 0xffb454, alpha: 0.5 });
+      }
     }
   }
 

@@ -131,11 +131,33 @@ Siluet notu (görsel ekip için)
 
 ---
 
-## 7. Savunma (Turret)
+## 7. Savunma: Organ Marketi
 
-- Her üste 2 turret slotu. Turret'ler çağa bağlı, dala göre farklı.
-- Turret'ler sudden death'te çalışmaz → turtling'in son kalesi de düşer.
-- **[KARAR]** Turret satın alma mı, çağla otomatik gelme mi? Otomatik → daha az karar, daha hızlı. Satın alma → eko derinliği. MVP: otomatik.
+**Karar (kapandı, playtest sonrası revize):** Otomatik turret yok. Savunma ve eko
+güçlendirmeleri, Besin'le maç içinde satın alınan **organlar**dır — kule değil,
+yuvanın evrimleştirdiği uzuvlar.
+
+- Yuvada **2 organ yuvası**. Satın alınan organ o maç boyunca sabittir, satılmaz,
+  kopyası alınamaz. Rakibe görünür (dürüstlük sütunu).
+- Organ etkileri çağla ölçeklenir → erken alım değer kaybetmez.
+- **Savunma organları sudden death'te ve metamorfozda kapalı** (turtling kuralı);
+  eko organları çalışmaya devam eder.
+- Bu, Besin'e DNA'daki gerilimin aynısını verir: "birim mi basayım, organ mı alayım?"
+  (Telemetride geç oyunda 16k Besin'in boşta biriktiği görülmüştü — market bu açığı kapatır.)
+
+| Organ | Tür | Etki | Fiyat |
+|---|---|---|---|
+| Asit Bezesi | Savunma | Menzilli salgı (eski turret'in seçilebilir hali) | 280 |
+| Diken Kabuğu | Savunma | Yaklaşana temas hasarı + %50 yavaşlatma | 240 |
+| Sindirim Odası | Eko | Pasif gelir +%20 | 320 |
+| Feromon Bezi | Eko | Basma süresi -%25 | 300 |
+| Kalın Zar | Savunma-pasif | Yuvaya birim hasarı -%25 (SD hasarına işlemez) | 300 |
+| Yenileyici Doku | Savunma-pasif | Yuva 2 HP/sn yenilenir | 260 |
+
+**Hybrid ilerleme:** organ çeşitleri galibiyetle açılır (başlangıçta 3 açık:
+Asit Bezesi, Diken Kabuğu, Sindirim Odası; her galibiyet bir yenisini açar).
+Maç içi alım her zaman Besin'le. Günün Maçı'nda kilitler yok sayılır (adil yarış).
+Kilitler şimdilik istemci tarafında (localStorage); hesap sistemi gelince sunucuya taşınır.
 
 ---
 
@@ -257,9 +279,10 @@ Komut seti (tamamı):
 SpawnUnit(slot: 0..2)
 AdvanceAge(branch: A | B)
 UseEvent
+Buy(organ)
 ```
 
-Üç komut. Tüm oyun bu.
+Dört komut. Tüm oyun bu. (Organ Marketi revizesiyle üçten dörde çıktı.)
 
 ---
 
@@ -326,7 +349,7 @@ Dal kimlikleri (savunma/tempo/alan/kitle) sim tarafında soyut kalır; tema yaln
 | 1 | Yatay / dikey | Yatay başla, Faz 1 sonunda yeniden bak |
 | 2 | 4 çağ / 5 çağ | 4 ile başla |
 | 3 | Sudden death zamanı | 3:00 |
-| 4 | Turret satın alma / otomatik | Otomatik |
+| 4 | Savunma | **KAPANDI (revize): Organ Marketi** — otomatik turret kalktı (bkz. bölüm 7) |
 | 5 | Nüfus limiti | 8 |
 | 6 | Tick rate | 20/sn |
 | 7 | Geri gelme bonusu | %10–25, görünür |

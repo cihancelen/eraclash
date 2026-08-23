@@ -131,6 +131,7 @@ class AudioEngine {
       else if ('SdPulse' in f) this.sdPulse();
       else if ('Aoe' in f) this.aoe();
       else if ('BaseHit' in f && !this.throttled('base', 220)) this.baseHit();
+      else if ('OrganBought' in f) this.purchase();
     }
   }
 
@@ -177,6 +178,12 @@ class AudioEngine {
 
   private baseHit() {
     this.tone(120, 0.12, 'square', 0.1, { slideTo: 75, lpf: 700 });
+  }
+
+  private purchase() {
+    // organ satın alma: yumuşak iki notalı onay
+    this.tone(392, 0.1, 'triangle', 0.12);
+    setTimeout(() => this.tone(587, 0.14, 'triangle', 0.12), 90);
   }
 
   uiClick() {
