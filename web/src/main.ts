@@ -2,7 +2,7 @@
 // Sim wasm'da; buradaki her şey sadece input toplar ve snapshot çizer.
 
 import init, { Game } from './wasm/eraclash.js';
-import { Renderer } from './render';
+import { ORGAN_FILE, Renderer } from './render';
 import { audio } from './audio';
 import type { AgeChoices, Cmd, Organ, SimSnap, UnitDef } from './types';
 import { AGE_NAMES, EVENT_NAMES, ORGAN_INFO, ORGAN_ORDER, SUDDEN_DEATH_TICK, TICKS_PER_SEC } from './types';
@@ -168,7 +168,15 @@ function buildMarket() {
     const row = document.createElement('div');
     row.className = 'mkt-row';
     row.dataset.organ = o;
-    row.innerHTML = `<span>${info.emoji}</span><div class="info"><div class="nm">${info.name}</div><div class="ds">${info.desc}</div></div>`;
+    row.innerHTML = `<span class="oicon">${info.emoji}</span><div class="info"><div class="nm">${info.name}</div><div class="ds">${info.desc}</div></div>`;
+    // organ PNG'si varsa emojinin yerini alır (assets/organs/*.png)
+    const img = new Image();
+    img.src = `/assets/organs/${ORGAN_FILE[o]}.png`;
+    img.onload = () => {
+      const icon = row.querySelector('.oicon') as HTMLElement;
+      icon.textContent = '';
+      icon.appendChild(img);
+    };
     const buy = document.createElement('button');
     buy.className = 'btn buy';
     buy.addEventListener('click', () => {

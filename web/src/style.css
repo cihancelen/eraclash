@@ -73,6 +73,7 @@ html, body { height: 100%; overflow: hidden; background: #0b1220; color: #e8eef7
 .mkt-row { display: flex; align-items: center; gap: 10px; padding: 7px 4px;
   border-top: 1px solid #1c2940; }
 .mkt-row .info { flex: 1; min-width: 0; }
+.mkt-row .oicon img { width: 28px; height: 28px; display: block; }
 .mkt-row .nm { font-size: 13px; font-weight: 700; }
 .mkt-row .ds { font-size: 11px; opacity: 0.7; }
 .mkt-row .buy { min-width: 74px; min-height: 38px; padding: 4px 8px; font-size: 12px; }
